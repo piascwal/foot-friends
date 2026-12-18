@@ -63,8 +63,7 @@ export function drawSprite(
   ctx.translate(x, y);
   ctx.scale(facing, opt.sy ?? 1);
   ctx.translate(sprite.adj.dx * zoom, sprite.adj.dy * zoom);
-  ctx.imageSmoothingEnabled = true;
-  ctx.imageSmoothingQuality = 'high';
+  crispWhenEnlarged(ctx, k);
   ctx.drawImage(opt.flash ? whiteSilhouette(sprite.img) : sprite.img, -(spec.ax ?? 0.5) * w, -h, w, h);
   ctx.restore();
   return true;
@@ -84,17 +83,29 @@ export function drawPortrait(
   ctx.save();
   ctx.translate(x + size / 2, y);
   ctx.scale(facing, 1);
-  ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
   if (portrait) {
     const img = portrait.img;
     const s = Math.max(size / img.naturalWidth, size / img.naturalHeight);
+    crispWhenEnlarged(ctx, s);
     ctx.drawImage(img, -(img.naturalWidth * s) / 2, 0, img.naturalWidth * s, img.naturalHeight * s);
   } else if (idle) {
     const img = idle.img;
     const crop = Math.min(img.naturalWidth, img.naturalHeight * 0.34);
     const left = Math.min(Math.max(img.naturalWidth * 0.56 - crop / 2, 0), img.naturalWidth - crop);
+    crispWhenEnlarged(ctx, size / crop);
     ctx.drawImage(img, left, 0, crop, crop, -size / 2, 0, size, size);
   }
   ctx.restore();
+}
+
+/**
+ * Lissage selon l'échelle à l'écran (`k` : taille dessinée / taille de l'image, fois la transformation en cours) :
+ * une image réduite est lissée (sinon elle crénèle), une image agrandie reste nette, au plus proche voisin
+ * (les sprites de la banque sont du vrai pixel art).
+ */
+export function crispWhenEnlarged(ctx: CanvasRenderingContext2D, k: number): void {
+  const t = ctx.getTransform();
+  ctx.imageSmoothingEnabled = k * Math.hypot(t.a, t.b) < 1;
+  ctx.imageSmoothingQuality = 'high';
 }
